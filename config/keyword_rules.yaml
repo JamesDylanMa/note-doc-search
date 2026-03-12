@@ -1,0 +1,29 @@
+계약서:
+  must_have: ["계약", "갑", "을"]
+  boost: ["납기", "위약금", "계약금", "계약기간", "해지"]
+  exclude: ["시험", "결과보고"]
+  threshold: 0.7
+
+시방서:
+  must_have: ["시방", "사양"]
+  boost: ["규격", "재료", "공법", "품질기준"]
+  exclude: []
+  threshold: 0.7
+
+보고서:
+  must_have: ["보고", "결과"]
+  boost: ["분석", "결론", "요약", "현황"]
+  exclude: ["계약", "갑", "을"]
+  threshold: 0.7
+
+설계도:
+  must_have: ["설계", "도면"]
+  boost: ["치수", "스케일", "단면", "평면"]
+  exclude: []
+  threshold: 0.7
+
+회의록:
+  must_have: ["회의", "참석"]
+  boost: ["안건", "결정사항", "일시", "장소"]
+  exclude: []
+  threshold: 0.7

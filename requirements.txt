@@ -1,0 +1,32 @@
+# Core
+fastapi==0.115.0
+uvicorn==0.30.0
+pyyaml==6.0.1
+pydantic==2.9.0
+
+# Text extraction
+pdfplumber==0.11.0
+python-docx==1.1.0
+openpyxl==3.1.5
+python-pptx==0.6.23
+Pillow==10.4.0
+pytesseract==0.3.13
+ezdxf==0.19.0
+
+# Search & DB
+elasticsearch==8.15.0
+pymilvus==2.4.6
+neo4j==5.24.0
+
+# Embedding
+sentence-transformers==3.0.0
+
+# LLM
+anthropic==0.34.0
+
+# NLP
+konlpy==0.6.0
+
+# Testing
+pytest==8.3.0
+pytest-asyncio==0.24.0
