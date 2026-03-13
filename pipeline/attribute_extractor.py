@@ -24,7 +24,10 @@ class AttributeExtractor:
         for pattern in patterns:
             match = re.search(pattern, text)
             if match:
-                return match.group(1).strip()
+                # 캡처 그룹이 있으면 group(1), 없으면 전체 매치 반환
+                if match.lastindex:
+                    return match.group(1).strip()
+                return match.group(0).strip()
         return None
 
     @classmethod

@@ -21,7 +21,7 @@ def build_es_query(keywords, filters, strategy, size=20):
     keyword_text = " ".join(keywords)
     if keyword_text:
         bool_query["must"] = [
-            {"match": {"text": {"query": keyword_text, "analyzer": "nori"}}}
+            {"match": {"text": {"query": keyword_text, "analyzer": "nori_analyzer"}}}
         ]
     else:
         bool_query["must"] = [{"match_all": {}}]

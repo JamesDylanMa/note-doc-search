@@ -26,3 +26,10 @@ def test_chunk_metadata():
     chunks = chunk_text("테스트 문장", doc_id="DOC004", page_num=3)
     assert chunks[0].page_num == 3
     assert chunks[0].doc_id == "DOC004"
+
+
+def test_overlap_exceeding_chunk_size_no_infinite_loop():
+    """overlap >= chunk_size일 때 무한루프 방어 확인."""
+    text = "테스트 문장입니다. " * 50
+    chunks = chunk_text(text, doc_id="DOC005", chunk_size=100, overlap=200)
+    assert len(chunks) > 0  # 크래시/무한루프 없이 결과 반환

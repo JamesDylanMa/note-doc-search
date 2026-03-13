@@ -148,8 +148,9 @@ async def search(req: SearchRequest):
 async def ingest(file: UploadFile = File(...)):
     _init_pipeline()
 
+    safe_filename = Path(file.filename).name if file.filename else "upload"
     with tempfile.NamedTemporaryFile(
-        delete=False, suffix="_{}".format(file.filename)
+        delete=False, suffix="_{}".format(safe_filename)
     ) as tmp:
         shutil.copyfileobj(file.file, tmp)
         tmp_path = tmp.name
@@ -157,6 +158,10 @@ async def ingest(file: UploadFile = File(...)):
     try:
         # 1. 텍스트 추출
         extraction = extract_text(tmp_path)
+
+        # 빈 텍스트 경고
+        if not extraction.extraction_failed and not extraction.text.strip():
+            logger.warning("Empty text extracted from: %s", safe_filename)
 
         # 2. 분류 (룰 → LLM 폴백)
         classification = classifier.classify(extraction.text)
@@ -190,7 +195,7 @@ async def ingest(file: UploadFile = File(...)):
         # 5. 인덱싱
         doc_record = DocRecord(
             doc_id=doc_id,
-            file_name=file.filename,
+            file_name=safe_filename,
             file_type=extraction.file_type,
             doc_type=classification.doc_type,
             attributes=attributes,

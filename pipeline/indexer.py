@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import asyncio
 import logging
 import uuid
 from dataclasses import dataclass, field
@@ -80,6 +81,7 @@ class Indexer:
             except Exception:
                 if attempt == MAX_RETRIES - 1:
                     raise
+                await asyncio.sleep(2 ** attempt)
 
         actions = []
         for chunk in chunks:
@@ -94,6 +96,7 @@ class Indexer:
                 except Exception:
                     if attempt == MAX_RETRIES - 1:
                         raise
+                    await asyncio.sleep(2 ** attempt)
 
     async def _index_milvus(self, chunks):
         collection = self._get_milvus_collection()
@@ -116,6 +119,7 @@ class Indexer:
             except Exception:
                 if attempt == MAX_RETRIES - 1:
                     raise
+                await asyncio.sleep(2 ** attempt)
 
     async def _index_neo4j(self, doc):
         driver = self._get_neo4j_driver()
@@ -141,6 +145,7 @@ class Indexer:
                 except Exception:
                     if attempt == MAX_RETRIES - 1:
                         raise
+                    await asyncio.sleep(2 ** attempt)
 
     async def _embed_chunks(self, chunks):
         if self.__class__._embedding_model is None:
@@ -150,8 +155,9 @@ class Indexer:
             self.__class__._embedding_model = SentenceTransformer(model_name)
 
         texts = [c.text for c in chunks]
+        batch_size = self.config.get("embedding", {}).get("batch_size", 64)
         embeddings = self._embedding_model.encode(
-            texts, batch_size=64, show_progress_bar=False
+            texts, batch_size=batch_size, show_progress_bar=False
         )
         return embeddings.tolist()
 

@@ -21,6 +21,9 @@ def chunk_text(
     if not text or not text.strip():
         return []
 
+    if overlap >= chunk_size:
+        overlap = chunk_size // 4
+
     chunks = []
     start = 0
     idx = 0

@@ -44,3 +44,16 @@ def test_missing_field_returns_none(extractor):
     attrs = extractor.extract("계약서", text)
     assert attrs["프로젝트명"] == "C프로젝트"
     assert attrs.get("계약금액") is None
+
+
+def test_pattern_without_capture_group():
+    """캡처 그룹 없는 정규식도 전체 매치를 반환해야 함."""
+    rules = {
+        "시방서": {
+            "적용규격": {"patterns": [r"KS\s*[A-Z]\s*\d+"]}
+        }
+    }
+    ext = AttributeExtractor(rules)
+    attrs = ext.extract("시방서", "적용규격은 KS A 1234 입니다")
+    assert "적용규격" in attrs
+    assert "KS" in attrs["적용규격"]

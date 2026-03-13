@@ -4,6 +4,7 @@ from itertools import combinations
 
 
 def jaccard_similarity(set_a, set_b):
+    set_a, set_b = set(set_a), set(set_b)
     if not set_a and not set_b:
         return 0.0
     intersection = set_a & set_b

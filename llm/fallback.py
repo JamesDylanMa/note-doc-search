@@ -28,6 +28,7 @@ class LLMFallback:
         self.known_types = known_types or []
         self.daily_count = 0
         self._count_date = date.today()
+        self._client = None
 
     def _increment_count(self):
         today = date.today()
@@ -52,9 +53,7 @@ class LLMFallback:
             logger.warning("LLM daily limit reached: %d", self.daily_limit)
             return LLMResult()
 
-        import anthropic
-
-        client = anthropic.AsyncAnthropic()
+        client = self._get_client()
         prompt = self._build_classify_prompt(text[:3000])
 
         response = await client.messages.create(
@@ -70,9 +69,7 @@ class LLMFallback:
         if self.is_over_limit():
             return {}
 
-        import anthropic
-
-        client = anthropic.AsyncAnthropic()
+        client = self._get_client()
         prompt = self._build_attribute_prompt(text[:3000], doc_type, fields)
 
         response = await client.messages.create(
@@ -105,6 +102,12 @@ class LLMFallback:
             "문서 내용:\n{}\n\n"
             "JSON으로 응답해주세요 (찾지 못한 속성은 null):"
         ).format(doc_type, fields_str, text)
+
+    def _get_client(self):
+        if self._client is None:
+            import anthropic
+            self._client = anthropic.AsyncAnthropic()
+        return self._client
 
     def _parse_classify_response(self, response_text):
         try:

@@ -159,19 +159,43 @@ def _extract_image(path: Path) -> str:
         return ""
 
 
+MAX_ARCHIVE_FILES = 500
+MAX_ARCHIVE_SIZE = 1024 * 1024 * 1024  # 1GB
+MAX_ARCHIVE_DEPTH = 3
+_archive_depth = 0
+
+
 def _extract_archive(path: Path) -> str:
+    global _archive_depth
     import zipfile
     import tempfile
 
+    if _archive_depth >= MAX_ARCHIVE_DEPTH:
+        return ""
+
     texts = []
-    with zipfile.ZipFile(str(path), "r") as zf:
-        with tempfile.TemporaryDirectory() as tmpdir:
-            zf.extractall(tmpdir)
-            for extracted in Path(tmpdir).rglob("*"):
-                if extracted.is_file():
-                    result = extract_text(str(extracted))
-                    if result.text:
-                        texts.append(result.text)
+    try:
+        with zipfile.ZipFile(str(path), "r") as zf:
+            # ZIP bomb 방어: 총 크기 및 파일 수 확인
+            total_size = sum(info.file_size for info in zf.infolist())
+            if total_size > MAX_ARCHIVE_SIZE:
+                return ""
+            if len(zf.infolist()) > MAX_ARCHIVE_FILES:
+                return ""
+
+            with tempfile.TemporaryDirectory() as tmpdir:
+                zf.extractall(tmpdir)
+                _archive_depth += 1
+                try:
+                    for extracted in Path(tmpdir).rglob("*"):
+                        if extracted.is_file():
+                            result = extract_text(str(extracted))
+                            if result.text:
+                                texts.append(result.text)
+                finally:
+                    _archive_depth -= 1
+    except zipfile.BadZipFile:
+        return ""
     return "\n\n".join(texts)
 
 

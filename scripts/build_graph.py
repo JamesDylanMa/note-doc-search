@@ -24,23 +24,39 @@ def main():
     es_cfg = config["elasticsearch"]
     es = Elasticsearch("http://{}:{}".format(es_cfg["host"], es_cfg["port"]))
 
-    # ES에서 모든 문서의 키워드 + doc_type 조회
+    # ES scroll로 모든 문서 조회
+    doc_keywords = {}
+    doc_types = {}
+
     resp = es.search(
         index=es_cfg["doc_index"],
         body={
             "query": {"match_all": {}},
-            "size": 10000,
+            "size": 5000,
             "_source": ["doc_id", "keywords", "doc_type"],
         },
         scroll="2m",
     )
 
-    doc_keywords = {}
-    doc_types = {}
-    for hit in resp["hits"]["hits"]:
-        src = hit["_source"]
-        doc_keywords[src["doc_id"]] = set(src.get("keywords", []))
-        doc_types[src["doc_id"]] = src.get("doc_type", "unknown")
+    scroll_id = resp.get("_scroll_id")
+    hits = resp["hits"]["hits"]
+
+    while hits:
+        for hit in hits:
+            src = hit["_source"]
+            doc_keywords[src["doc_id"]] = set(src.get("keywords", []))
+            doc_types[src["doc_id"]] = src.get("doc_type", "unknown")
+
+        resp = es.scroll(scroll_id=scroll_id, scroll="2m")
+        scroll_id = resp.get("_scroll_id")
+        hits = resp["hits"]["hits"]
+
+    # scroll 정리
+    if scroll_id:
+        try:
+            es.clear_scroll(scroll_id=scroll_id)
+        except Exception:
+            pass
 
     logger.info("Loaded %d documents from ES", len(doc_keywords))
 

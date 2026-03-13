@@ -10,6 +10,7 @@ def test_build_es_query_keyword_first():
     )
     assert query["query"]["bool"]["filter"][0]["term"]["doc_type"] == "계약서"
     assert query["query"]["bool"]["must"][0]["match"]["text"]["query"] == "납기"
+    assert query["query"]["bool"]["must"][0]["match"]["text"]["analyzer"] == "nori_analyzer"
 
 
 def test_build_es_query_hybrid():
