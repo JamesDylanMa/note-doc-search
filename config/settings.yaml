@@ -24,6 +24,14 @@ llm:
   daily_limit: 10000
   warn_ratio: 0.3
 
+ollama:
+  base_url: "http://localhost:11434"
+  model: "llama3"
+  timeout: 30
+
+llm_router:
+  strategy: "ollama_first"  # ollama_first | claude_only | ollama_only
+
 chunking:
   chunk_size: 512
   overlap: 128

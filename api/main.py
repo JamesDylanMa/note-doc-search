@@ -11,7 +11,14 @@ from pathlib import Path
 
 import yaml
 from fastapi import FastAPI, UploadFile, File
+from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel, Field
+from api.chat import router as chat_router
+from api.workspace import router as workspace_router
+from api.dashboard import router as dashboard_router
+from api.graph_api import router as graph_router
+from api.session import SessionStore
+from llm.router import LLMRouter
 
 from search.query_analyzer import QueryAnalyzer
 from search.searcher import HybridSearcher
@@ -28,6 +35,14 @@ logger = logging.getLogger(__name__)
 
 app = FastAPI(title="Doc Search API", version="0.1.0")
 
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["*"],
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
+
 # Config
 CONFIG_DIR = Path(__file__).parent.parent / "config"
 CONFIG_PATH = CONFIG_DIR / "settings.yaml"
@@ -35,6 +50,43 @@ config = {}
 if CONFIG_PATH.exists():
     with open(CONFIG_PATH, "r", encoding="utf-8") as f:
         config = yaml.safe_load(f)
+
+# Load config and init services
+try:
+    with open("config/settings.yaml", "r", encoding="utf-8") as f:
+        _config = yaml.safe_load(f)
+except FileNotFoundError:
+    _config = {}
+
+app.state.session = SessionStore()
+app.state.llm_router = LLMRouter(
+    strategy=_config.get("llm_router", {}).get("strategy", "ollama_first"),
+    config=_config,
+)
+
+# Include routers
+app.include_router(chat_router)
+app.include_router(workspace_router)
+app.include_router(dashboard_router)
+app.include_router(graph_router)
+
+# Serve Vue frontend build (mounted last so API routes take priority)
+_dist_path = os.path.join(os.path.dirname(__file__), "..", "frontend", "dist")
+
+
+def mount_frontend():
+    """Mount static files after all routes are registered."""
+    if os.path.isdir(_dist_path):
+        from fastapi.staticfiles import StaticFiles
+        app.mount("/assets", StaticFiles(directory=os.path.join(_dist_path, "assets")), name="assets")
+
+        @app.get("/")
+        async def serve_index():
+            from fastapi.responses import FileResponse
+            return FileResponse(os.path.join(_dist_path, "index.html"))
+
+
+mount_frontend()
 
 # Lazy-init globals
 analyzer = None
